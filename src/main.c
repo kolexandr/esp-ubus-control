@@ -22,11 +22,18 @@ int main(){
         devices = devices->next;
     }
 
+    // dev, add error handling
     esp_led_action(devices->port, "on", 6);
 
     sleep(5);
 
+    // dev
     esp_led_action(devices->port, "off", 6);
+
+    sleep(2);
+
+    // dev
+    esp_sensor_action(devices->port, "get", "dht", "dht11", 5);
 
     return 0;
 }

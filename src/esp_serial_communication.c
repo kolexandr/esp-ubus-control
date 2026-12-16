@@ -4,6 +4,30 @@
 
 #include "esp_usb_observer.h"
 
+#define TIMEOUT 2000
+
+// maybe read until \n
+int esp_read_response(struct sp_port *port){
+    if (!port){
+        fprintf(stderr, "NULL port was passed to esp_read_response\n");
+        return -1;
+    }
+    char buffer[512];
+    int result = sp_blocking_read(port, buffer, sizeof(buffer), TIMEOUT);
+    
+    if (result < 0){
+        fprintf(stderr, "Failed to read response from esp\n");
+        return 1;
+    } else if (result == 0){
+        fprintf(stderr, "Read response reached timeout\n");
+        return 1;
+    } 
+
+    buffer[result] = '\0';
+    printf("Successfully read response: %s\n", buffer);
+    return 0;
+}
+
 int esp_send_msg(struct sp_port *port, const char *msg){
     if (!port || !msg){
         fprintf(stderr, "NULL arguments are passed to send_msg\n");
@@ -23,10 +47,9 @@ int esp_send_msg(struct sp_port *port, const char *msg){
     sp_set_stopbits(port, 1);
     sp_set_flowcontrol(port, SP_FLOWCONTROL_NONE);
 
-    int timeout = 1000;
     size_t msg_len = strlen(msg);
 
-    result = sp_blocking_write(port, msg, msg_len, timeout);
+    result = sp_blocking_write(port, msg, msg_len, TIMEOUT);
 
     if (result < 0){
         fprintf(stderr, "Failed to write to port. Return code: %d\n", result);
@@ -36,6 +59,9 @@ int esp_send_msg(struct sp_port *port, const char *msg){
         sp_drain(port);
         printf("Sent %d bytes successfully\n", result);
     }
+
+    // dev, move it
+    esp_read_response(port);
 
     sp_close(port);
 

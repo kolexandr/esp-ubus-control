@@ -3,12 +3,8 @@
 
 #include <libserialport.h>
 
-enum esp_led_supported_actions {
-    OFF,
-    ON,
-    LED_ACTIONS_LEN
-};
-
 int esp_led_action(struct sp_port *port, char *action, int pin);
+
+int esp_sensor_action(struct sp_port *port, const char *action, const char *sensor, const char *model, int pin);
 
 #endif
