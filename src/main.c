@@ -1,8 +1,9 @@
 #include <stdio.h>
 #include <libserialport.h>
+#include <unistd.h>
 
 #include "esp_usb_observer.h"
-#include "esp_serial_communication.h"
+#include "esp_action.h"
 
 int main(){
     struct esp_device *devices = NULL;
@@ -18,6 +19,14 @@ int main(){
 
     while (devices->next != NULL) {
         printf("%s\n", sp_get_port_name(devices->port));
+        devices = devices->next;
     }
+
+    esp_led_action(devices->port, "on", 6);
+
+    sleep(5);
+
+    esp_led_action(devices->port, "off", 6);
+
     return 0;
 }

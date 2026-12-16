@@ -4,7 +4,7 @@ TARGET := esp_control
 SRC_FILES := $(wildcard *.c)
 OBJ_FILES := $(SRC_FILES:.c=.o)
 CFLAGS += -I. -Wall -Wextra
-LD_LIBS += -lserialport -lubox -lubus
+LD_LIBS += -lserialport -ljson-c -lubox -lubus
 
 .PHONY : all clean
 
