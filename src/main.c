@@ -1,22 +1,23 @@
 #include <stdio.h>
-#include <libusb-1.0/libusb.h>
+#include <libserialport.h>
 
-#include <esp_ubus_observer.h>
+#include "esp_usb_observer.h"
+#include "esp_serial_communication.h"
 
 int main(){
-    struct libusb_context *ctx = NULL;
-    
-    if (libusb_init(&ctx) != 0){
-        fprintf(stderr, "Failed to init libusb\n");
-        return 1;
-    }
+    struct esp_device *devices = NULL;
 
-    if (get_device_list(ctx) != 0){
+    if (get_device_list(&devices) != 0){
         fprintf(stderr, "Failed to retrieve device list\n");
-        libusb_exit(ctx);
         return 1;
     }
 
-    libusb_exit(ctx);
+    if (devices->port != NULL){
+        printf("%s\n", sp_get_port_name(devices->port));
+    }
+
+    while (devices->next != NULL) {
+        printf("%s\n", sp_get_port_name(devices->port));
+    }
     return 0;
 }
