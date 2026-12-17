@@ -1,39 +1,58 @@
 #include <stdio.h>
 #include <libserialport.h>
 #include <unistd.h>
+#include <libubus.h>
 
 #include "esp_usb_observer.h"
 #include "esp_action.h"
+#include "esp_ubus_manager.h"
 
 int main(){
-    struct esp_device *devices = NULL;
+    struct ubus_context *ubus_ctx;
+    // struct esp_device *devices = NULL;
 
-    if (get_device_list(&devices) != 0){
-        fprintf(stderr, "Failed to retrieve device list\n");
+    uloop_init();
+
+    ubus_ctx = ubus_connect(NULL);
+    if (!ubus_ctx){
+        fprintf(stderr, "Failed to connect to ubus\n");
         return 1;
     }
 
-    if (devices->port != NULL){
-        printf("%s\n", sp_get_port_name(devices->port));
-    }
+    ubus_add_uloop(ubus_ctx);
+    declare_object_ubus(ubus_ctx);
+    uloop_run();
 
-    while (devices->next != NULL) {
-        printf("%s\n", sp_get_port_name(devices->port));
-        devices = devices->next;
-    }
+
+    // if (esp_collect_devices(&devices) != 0){
+    //     fprintf(stderr, "Failed to retrieve device list\n");
+    //     return 1;
+    // }
+
+    // if (devices->port != NULL){
+    //     printf("%s\n", sp_get_port_name(devices->port));
+    // }
+
+    // while (devices->next != NULL) {
+    //     printf("%s\n", sp_get_port_name(devices->port));
+    //     devices = devices->next;
+    // }
 
     // dev, add error handling
-    esp_led_action(devices->port, "on", 6);
+    // esp_led_action(devices->port, "on", 6);
 
-    sleep(5);
-
-    // dev
-    esp_led_action(devices->port, "off", 6);
-
-    sleep(2);
+    // sleep(5);
 
     // dev
-    esp_sensor_action(devices->port, "get", "dht", "dht11", 5);
+    // esp_led_action(devices->port, "off", 6);
+
+    // sleep(2);
+
+    // dev
+    // esp_sensor_action(devices->port, "get", "dht", "dht11", 5);
+
+    ubus_free(ubus_ctx);
+    uloop_done();
 
     return 0;
 }

@@ -5,16 +5,14 @@
 #include <stdlib.h>
 
 #include "esp_usb_observer.h"
-
+#include "data_utils.h"
 
 static const usb_device_id_t esp_supported_ids[] = {
     {0x10C4, 0xEA60}
 };
 
-#define ESP_IDS_COUNT (sizeof(esp_supported_ids) / sizeof(esp_supported_ids[0]))
-
-bool is_esp_device(uint16_t vid, uint16_t pid){
-    for (size_t i = 0; i < ESP_IDS_COUNT; i++){
+static bool is_esp_device(uint16_t vid, uint16_t pid){
+    for (size_t i = 0; i < ARRAY_LEN(esp_supported_ids); i++){
         if (esp_supported_ids[i].vid == vid && esp_supported_ids[i].pid == pid){
             return true;
         }
@@ -38,7 +36,7 @@ void free_esp_device(struct esp_device *list_devices){
     list_devices = NULL;
 }
 
-int get_device_list(struct esp_device **list_devices){
+int esp_collect_devices(struct esp_device **list_devices){
     if (list_devices == NULL){
         return -1;
     }

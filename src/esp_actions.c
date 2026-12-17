@@ -7,6 +7,7 @@
 #include "esp_serial_communication.h"
 #include "esp_usb_observer.h"
 #include "esp_action.h"
+#include "data_utils.h"
 
 static const char *const led_supported_actions[] = {
     "on",
@@ -25,23 +26,6 @@ static const char *const supported_sensors[] = {
 static const char *const supported_models[] = {
     "dht11"
 };
-
-// maybe expose to other files as well
-#define ARRAY_LEN(arr) (sizeof(arr) / sizeof(arr[0]))
-
-static bool arr_contains(const char *const *arr, const char *action, size_t len){
-    if (!action || !arr){
-        return false;
-    }
-
-    for (size_t i = 0; i < len; i++){
-        if (strcmp(arr[i], action) == 0){
-            return true;
-        }
-    }
-
-    return false;
-}
 
 int esp_led_action(struct sp_port *port, char *action, int pin){
     if (!port || pin < 0 || pin > 8){

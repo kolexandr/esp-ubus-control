@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "esp_msg_converter.h"
+#include "data_utils.h"
 
 // convert real pin to pin for the interface
 static const esp_pin_t esp_ports_match[] = {
@@ -17,11 +18,8 @@ static const esp_pin_t esp_ports_match[] = {
     {8, 15}
 };
 
-// change to exposed array_len
-#define ESP_PORTS_MATCH_SIZE (sizeof(esp_ports_match)/sizeof(esp_ports_match[0]))
-
 static int convert_pin(int pin){
-    for (size_t i = 0; i < ESP_PORTS_MATCH_SIZE; i++){
+    for (size_t i = 0; i < ARRAY_LEN(esp_ports_match); i++){
         if (esp_ports_match[i].real_pin == pin){
             return esp_ports_match[i].interface_pin;
         }
