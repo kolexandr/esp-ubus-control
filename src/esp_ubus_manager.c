@@ -1,6 +1,8 @@
 #include <libubox/blobmsg.h>
+#include <libubox/blobmsg_json.h>
 #include <libubus.h>
 #include <stdio.h>
+#include <json-c/json.h>
 
 #include "esp_usb_observer.h"
 #include "esp_actions.h"
@@ -116,21 +118,32 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
     int pin;
 
     // snprintf(port_name, sizeof(port_name), tb[ESP_LED_PORT]);
-    
+    // struct json_object *response = json_object_new_object();
+    struct json_object *response = NULL;
+
+
     port_name = blobmsg_get_string(tb[ESP_LED_PORT]);
     pin = blobmsg_get_u32(tb[ESP_LED_PIN]);
 
-    if (esp_led_action(port_name, method, pin) != 0){
+    if (esp_led_action(port_name, method, pin, &response) != 0){
         // return the actual message from esp
         return UBUS_STATUS_NO_DATA;
     }
 
+    printf("%s\n", json_object_to_json_string(response));
+
     blob_buf_init(&b, 0);
 
     // return the actual message from esp
-    blobmsg_add_string(&b, "result", "success");
+    // use blobmsg_add_json_from_string if string but json
+    // use blobmsg_add_object if it is json
+    // blobmsg_add_string(&b, "result", "success");
+    
+    // check if object is succesful
+    blobmsg_add_object(&b, response);
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
+    json_object_put(response);
 
     return UBUS_STATUS_OK;
 }
@@ -159,17 +172,22 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
     sensor_name = blobmsg_get_string(tb[ESP_SENSOR_SENSOR]);
     pin = blobmsg_get_u32(tb[ESP_SENSOR_PIN]);
 
-    if (esp_sensor_action(port_name, method, sensor_name, model_name, pin) != 0){
+    struct json_object *response = NULL;
+
+    if (esp_sensor_action(port_name, method, sensor_name, model_name, pin, &response) != 0){
         // return the actual message from esp
         return UBUS_STATUS_NO_DATA;
     }
 
     blob_buf_init(&b, 0);
     // return the actual message from esp
-    blobmsg_add_string(&b, "result", "sucess");
+    // blobmsg_add_string(&b, "result", "sucess");
+
+    blobmsg_add_object(&b, response);
     ubus_send_reply(ctx, req, b.head);
 
     blob_buf_free(&b);
+    json_object_put(response);
 
     return UBUS_STATUS_OK;
 }

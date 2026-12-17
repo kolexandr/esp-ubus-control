@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
-#include <stdbool.h>
 #include <libserialport.h>
+#include <json-c/json.h>
 
 #include "esp_msg_converter.h"
 #include "esp_serial_communication.h"
@@ -27,11 +27,16 @@ static const char *const supported_models[] = {
     "dht11"
 };
 
-int esp_led_action(const char *port_name, const char *action, int pin){
+int esp_led_action(const char *port_name, const char *action, int pin, struct json_object **response){
     if (!port_name || pin < 0 || pin > 8){
         fprintf(stderr, "NULL port or unsupported pin was passed to led action\n");
         return -1;
     }
+
+    // if (!json_object_is_type(response, json_type_object)){
+    //     fprintf(stderr, "Passed Non JSON to led action\n");
+    //     return 1;
+    // }
 
     struct sp_port *port = NULL;
 
@@ -55,7 +60,9 @@ int esp_led_action(const char *port_name, const char *action, int pin){
     // dev
     puts(msg);
 
-    if (esp_send_msg(port, msg) != 0){
+
+    // accept response and return message from esp
+    if (esp_send_serial(port, msg, response) != 0){
         fprintf(stderr, "Failed to send message to esp\n");
         return 1;
     }
@@ -64,13 +71,14 @@ int esp_led_action(const char *port_name, const char *action, int pin){
     return 0;
 }
 
-int esp_sensor_action(const char *port_name, const char *action, const char *sensor, const char *model, int pin){
+int esp_sensor_action(const char *port_name, const char *action, const char *sensor, const char *model, int pin, struct json_object **response){
     if (!port_name || pin < 0 || pin > 8){
         fprintf(stderr, "NULL port or unsupported pin was passed to led action\n");
         return -1;
     }
 
     struct sp_port *port;
+
 
     if (sp_get_port_by_name(port_name, &port) < 0){
         fprintf(stderr, "Couldn't find port by port name");
@@ -99,10 +107,12 @@ int esp_sensor_action(const char *port_name, const char *action, const char *sen
         return 1;
     }
 
+    // dev, remove it
     puts(msg);
 
     // dev, move it
-    if (esp_send_msg(port, msg) != 0){
+    // accept buffer and return it as well probably
+    if (esp_send_serial(port, msg, response) != 0){
         fprintf(stderr, "Failed to send message to esp\n");
         return 1;
     }

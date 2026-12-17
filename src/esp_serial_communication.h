@@ -1,9 +1,9 @@
 #ifndef ESP_SERIAL_COMMUNICATION_H
 #define ESP_SERIAL_COMMUNICATION_H
 
-int esp_read_response(struct sp_port *port);
+#include <json-c/json.h>
 
-int esp_send_msg(struct sp_port *port, const char *msg);
+int esp_send_serial(struct sp_port *port, const char *msg, struct json_object **response);
 
 
 #endif

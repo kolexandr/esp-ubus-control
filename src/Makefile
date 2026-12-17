@@ -4,7 +4,7 @@ TARGET := esp_control
 SRC_FILES := $(wildcard *.c)
 OBJ_FILES := $(SRC_FILES:.c=.o)
 CFLAGS += -I. -Wall -Wextra
-LD_LIBS += -lserialport -ljson-c -lubox -lubus
+LD_LIBS += -lserialport -ljson-c -lubox -lblobmsg_json -lubus
 
 .PHONY : all clean
 
@@ -17,4 +17,5 @@ $(OBJ_FILES) : %.o : %.c
 	$(CC) $(CFLAGS) -c $<  -o $@
 
 clean :
-	rm -f $(TARGET) $(OBJ_FILES) #OBJ_FILES are for dev
+	rm -f $(TARGET) $(OBJ_FILES)
+# OBJ_FILES are for dev
