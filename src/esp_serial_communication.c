@@ -12,6 +12,8 @@ int esp_read_response(struct sp_port *port){
         fprintf(stderr, "NULL port was passed to esp_read_response\n");
         return -1;
     }
+
+    // because buffer is more that returned data, this is why call is long (waits for timeout)
     char buffer[512];
     int result = sp_blocking_read(port, buffer, sizeof(buffer), TIMEOUT);
     

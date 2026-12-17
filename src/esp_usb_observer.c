@@ -29,6 +29,7 @@ void free_esp_device(struct esp_device *list_devices){
     struct esp_device *temp;
     while(list_devices != NULL){
         temp = list_devices->next;
+        sp_free_port(list_devices->port);
         free(list_devices);
         list_devices = temp;
     }
@@ -41,7 +42,7 @@ int esp_collect_devices(struct esp_device **list_devices){
         return -1;
     }
 
-    struct esp_device *tail;
+    struct esp_device *tail = NULL;
 
     struct sp_port **ports;
     if (sp_list_ports(&ports) != SP_OK){
@@ -70,7 +71,13 @@ int esp_collect_devices(struct esp_device **list_devices){
                 fprintf(stderr, "Failed to malloc esp_device struct");
                 goto error_retrieve_devices;
             }
-            device->port = port;
+            struct sp_port *esp_port = NULL;
+            if (sp_copy_port(port, &esp_port) < 0){
+                fprintf(stderr, "Failed to copy port as esp_port\n");
+                goto error_retrieve_devices;
+            }
+
+            device->port = esp_port;
             device->next = NULL;
 
             if (*list_devices == NULL){
@@ -85,7 +92,7 @@ int esp_collect_devices(struct esp_device **list_devices){
         }
     }
 
-    // sp_free_port_list(ports); free port list but first send it to serial communication
+    sp_free_port_list(ports);
     return 0;
 
 error_retrieve_devices:

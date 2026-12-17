@@ -6,7 +6,7 @@
 #include "esp_msg_converter.h"
 #include "esp_serial_communication.h"
 #include "esp_usb_observer.h"
-#include "esp_action.h"
+#include "esp_actions.h"
 #include "data_utils.h"
 
 static const char *const led_supported_actions[] = {
@@ -27,10 +27,17 @@ static const char *const supported_models[] = {
     "dht11"
 };
 
-int esp_led_action(struct sp_port *port, char *action, int pin){
-    if (!port || pin < 0 || pin > 8){
+int esp_led_action(const char *port_name, const char *action, int pin){
+    if (!port_name || pin < 0 || pin > 8){
         fprintf(stderr, "NULL port or unsupported pin was passed to led action\n");
         return -1;
+    }
+
+    struct sp_port *port = NULL;
+
+    if (sp_get_port_by_name(port_name, &port) < 0){
+        fprintf(stderr, "Couldn't find port by port name");
+        return 1;
     }
 
     if (!arr_contains(led_supported_actions, action, ARRAY_LEN(led_supported_actions))){
@@ -57,10 +64,17 @@ int esp_led_action(struct sp_port *port, char *action, int pin){
     return 0;
 }
 
-int esp_sensor_action(struct sp_port *port, const char *action, const char *sensor, const char *model, int pin){
-    if (!port || pin < 0 || pin > 8){
+int esp_sensor_action(const char *port_name, const char *action, const char *sensor, const char *model, int pin){
+    if (!port_name || pin < 0 || pin > 8){
         fprintf(stderr, "NULL port or unsupported pin was passed to led action\n");
         return -1;
+    }
+
+    struct sp_port *port;
+
+    if (sp_get_port_by_name(port_name, &port) < 0){
+        fprintf(stderr, "Couldn't find port by port name");
+        return 1;
     }
 
     if (!arr_contains(supported_sensors, sensor, ARRAY_LEN(supported_sensors))){
