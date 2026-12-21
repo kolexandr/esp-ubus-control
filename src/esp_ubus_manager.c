@@ -7,7 +7,6 @@
 #include "esp_usb_observer.h"
 #include "esp_actions.h"
 
-// Initialize context and connect to the daemon
 static int esp_devices_hadler(struct ubus_context *ctx, struct ubus_object *obj,
                         struct ubus_request_data *req, const char *method,
                         struct blob_attr *msg)
@@ -113,23 +112,15 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
         return UBUS_STATUS_INVALID_ARGUMENT;
     }
 
-    // maybe array
     char *port_name;
     int pin;
     int result_action, ubus_status;
-    // snprintf(port_name, sizeof(port_name), tb[ESP_LED_PORT]);
-    // struct json_object *response = json_object_new_object();
     struct json_object *response = NULL;
 
 
     port_name = blobmsg_get_string(tb[ESP_LED_PORT]);
     pin = blobmsg_get_u32(tb[ESP_LED_PIN]);
     result_action = esp_led_action(port_name, method, pin, &response); 
-
-    // if ( ){
-    //     // return the actual message from esp
-    //     return UBUS_STATUS_NO_DATA;
-    // }
 
     blob_buf_init(&b, 0);
 
@@ -161,17 +152,7 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
         default:
             return UBUS_STATUS_UNKNOWN_ERROR;
     }
-
-
-    printf("%s\n", json_object_to_json_string(response));
-
-    // return the actual message from esp
-    // use blobmsg_add_json_from_string if string but json
-    // use blobmsg_add_object if it is json
-    // blobmsg_add_string(&b, "result", "success");
-    
-    // check if object is succesful
-    // blobmsg_add_object(&b, response);
+ 
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
     json_object_put(response);
@@ -269,17 +250,14 @@ static struct ubus_object esp_object = {
 
 int declare_object_ubus(struct ubus_context *ctx){
     if (!ctx){
-        fprintf(stderr, "NULL ubus context was passed to declare object\n");
         return -1;
     }
 
     int result = ubus_add_object(ctx, &esp_object);
     if (result != UBUS_STATUS_OK){
-        fprintf(stderr, "Failed to register object: %s\n", ubus_strerror(result));
         return result;
     }
 
-    printf("Successfully register object: %s", esp_object.name);
 
     return 0;
 }

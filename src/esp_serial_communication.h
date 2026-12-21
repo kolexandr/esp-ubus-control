@@ -5,5 +5,4 @@
 
 int esp_send_serial(struct sp_port *port, const char *msg, struct json_object **response);
 
-
 #endif

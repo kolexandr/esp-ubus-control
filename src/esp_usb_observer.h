@@ -14,7 +14,6 @@ struct esp_device {
     struct esp_device *next;
 };
 
-
 void free_esp_device(struct esp_device *list_devices);
 
 int esp_collect_devices(struct esp_device **devices);

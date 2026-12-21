@@ -15,7 +15,6 @@ static int esp_configure_port(struct sp_port *port){
     }
 
     if (sp_open(port, SP_MODE_READ_WRITE) != SP_OK){
-        fprintf(stderr, "Failed to open port\n");
         return 1;
     }
 
@@ -38,25 +37,19 @@ static int esp_write_msg(struct sp_port *port, const char *msg){
     result = sp_blocking_write(port, msg, msg_len, TIMEOUT);
 
     if (result < 0){
-        // fprint and printf for development
-        fprintf(stderr, "Failed to write to port. Return code: %d\n", result);
         return 1;
     } else if ((size_t)result < msg_len){
-        fprintf(stderr, "Wrote only %d bytes of %zu bytes\n", result, msg_len);
         return 1;
     }
     if (sp_drain(port)){
-        fprintf(stderr, "Failed to drain port");
         return 1;
     }
-    printf("Sent %d bytes successfully\n", result);
 
     return ((size_t)result == msg_len ? 0 : 1);
 }
 
 static int esp_read_response(struct sp_port *port, struct json_object **response){
     if (!port){
-        fprintf(stderr, "NULL port or json_object was passed to esp_read_response\n");
         return -1;
     }
 
@@ -85,7 +78,6 @@ static int esp_read_response(struct sp_port *port, struct json_object **response
         int64_t remaining_time = TIMEOUT - (now - start);
 
         if (remaining_time <= 0){
-            fprintf(stderr, "Response timeout\n");
             goto cleanup_read;
         }
 
@@ -98,10 +90,8 @@ static int esp_read_response(struct sp_port *port, struct json_object **response
         int result = sp_blocking_read_next(port, buffer, count, (unsigned int) remaining_time);
 
         if (result < 0){
-            fprintf(stderr, "Failed to read response from esp\n");
             goto cleanup_read;
         } else if (result == 0){
-            fprintf(stderr, "Read response reached timeout\n");
             goto cleanup_read;
         } 
 
@@ -116,20 +106,16 @@ static int esp_read_response(struct sp_port *port, struct json_object **response
         }
 
         if (error != json_tokener_success){
-            fprintf(stderr, "Failed to retrieve JSON: %s\n", json_tokener_error_desc(error));
             goto cleanup_read;
         }
 
         if (!json_object_is_type(*response, json_type_object)){
-            fprintf(stderr, "Response is not JSON\n");
             goto cleanup_read;
         }
 
-        printf("Successfully read response: %s\n", json_object_to_json_string(*response));
         status = 0;
         goto cleanup_read;
     }
-    fprintf(stderr, "Response is to large\n");
 
 cleanup_read:
     json_tokener_free(tok);
@@ -138,30 +124,25 @@ cleanup_read:
 
 int esp_send_serial(struct sp_port *port, const char *msg, struct json_object **response){
     if (!port || !msg){
-        fprintf(stderr, "NULL arguments are passed to send_msg\n");
         return -1;
     }
     
     int status = 1;
 
     if (esp_configure_port(port) != 0){
-        fprintf(stderr, "Failed to configure port");
         return status;
     }
 
     if (esp_write_msg(port, msg) != 0){
-        fprintf(stderr, "Failed to write msg\n");
         goto cleanup_send;
     }
 
     status = esp_read_response(port, response);
     if (status != 0){
-        fprintf(stderr, "Failed to read response\n");
         goto cleanup_send;
     }
 
 cleanup_send:
-    // close separately maybe
     sp_close(port);
     return status;
 }
