@@ -99,7 +99,6 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
                             struct ubus_request_data *req, const char *method,
                             struct blob_attr *msg)
 {
-    (void)req;
     (void)obj;
 
 
@@ -143,7 +142,7 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
             break;
         case ESP_FAILED_ACTION_ERROR:
             blobmsg_add_string(&b, "msg", "Failed to perform action");
-            ubus_status = UBUS_STATUS_SYSTEM_ERROR;
+            ubus_status = UBUS_STATUS_UNKNOWN_ERROR;
             break;
         case ESP_OTHER_ERROR:
             blobmsg_add_string(&b, "msg", "Other error");
@@ -164,7 +163,6 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
                                 struct ubus_request_data *req, const char * method,
                                 struct blob_attr *msg)
 {
-    (void)req;
     (void)obj;
 
     struct blob_attr *tb[__ESP_SENSOR_MAX];
@@ -173,7 +171,7 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
     blobmsg_parse(sensor_policy, __ESP_SENSOR_MAX, tb, blob_data(msg), blob_len(msg));
 
     if (!tb[ESP_SENSOR_PORT] || !tb[ESP_SENSOR_PIN] || !tb[ESP_SENSOR_MODEL] || !tb[ESP_SENSOR_SENSOR]){
-        return UBUS_STATUS_NO_DATA;
+        return UBUS_STATUS_INVALID_ARGUMENT;
     }
 
     char *port_name, *model_name, *sensor_name;
@@ -203,7 +201,7 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
             ubus_status = UBUS_STATUS_NOT_SUPPORTED;
             break;
         case ESP_UNSUPPORTED_SENSOR_ERROR:
-            blobmsg_add_string(&b, "msg", "Unsupported model");
+            blobmsg_add_string(&b, "msg", "Unsupported sensor");
             ubus_status = UBUS_STATUS_NOT_SUPPORTED;
             break;
         case ESP_UNSUPPORTED_PIN_ERROR:
@@ -216,19 +214,19 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
             break;
         case ESP_FAILED_ACTION_ERROR:
             blobmsg_add_string(&b, "msg", "Failed to perform action");
-            ubus_status = UBUS_STATUS_SYSTEM_ERROR;
+            ubus_status = UBUS_STATUS_UNKNOWN_ERROR;
             break;
         case ESP_OTHER_ERROR:
+        default:
             blobmsg_add_string(&b, "msg", "Other error");
             ubus_status = UBUS_STATUS_UNKNOWN_ERROR;
             break;
-        default:
-            return UBUS_STATUS_UNKNOWN_ERROR;
     }
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
-    json_object_put(response);
-
+    if (response){
+        json_object_put(response);
+    }
     return ubus_status;
 }
 

@@ -9,7 +9,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/esp_control
 	CATEGORY:=Network
 	TITLE:=Esp ubus control
-	DEPENDS:=+libubus +libubox +libblobmsg_json +libjson-c +libserialport
+	DEPENDS:=+libubus +libubox +libblobmsg-json +libjson-c +libserialport
 endef
 
 define Package/esp_control/description
@@ -21,7 +21,7 @@ define Package/esp_control/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/esp_control $(1)/usr/bin
 
 	$(INSTALL_DIR) $(1)/etc/init.d
-	$(INSTALL_DATA) files/esp_control.init $(1)/etc/init.d/esp_control
+	$(INSTALL_BIN) files/esp_control.init $(1)/etc/init.d/esp_control
 endef
 
 $(eval $(call BuildPackage,esp_control))
