@@ -17,3 +17,17 @@ esp_serial_communication.c - opens port, write to port and reads response (uses 
 esp_ubus_manager.c - esposes methods, creates policies and handlers
 
 esp_actions.c - main orchestrator for led and sensor, accessing other functions (creating msg json, serial write, verifying if sensor, pin is valid, etc. )
+
+
+## Additional
+
+- The program converts D0, D1, D2, ... pins to embedded pins for ESP firmware. User can specify the real pin when calling in UBUS
+
+- Each ubus call returns rc (response code) here are all codes:
+    0 - successful operation
+    1 - device not found
+    2 - unsupported sensor
+    3 - unsupported pin
+    4 - unsupported action
+    5 - failed action 
+    6 - other error
