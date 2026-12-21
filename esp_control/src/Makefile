@@ -1,4 +1,3 @@
-CC := gcc # for development machine
 TARGET := esp_control
 
 SRC_FILES := $(wildcard *.c)
@@ -17,5 +16,4 @@ $(OBJ_FILES) : %.o : %.c
 	$(CC) $(CFLAGS) -c $<  -o $@
 
 clean :
-	rm -f $(TARGET) $(OBJ_FILES)
-# OBJ_FILES are for dev
+	rm -f $(TARGET)

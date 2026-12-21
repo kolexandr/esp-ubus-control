@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdbool.h>
 #include <libserialport.h>
 #include <json-c/json.h>
 
@@ -18,13 +19,27 @@ static const char *const sensor_supported_actions[] = {
     "get"
 };
 
-static const char *const supported_sensors[] = {
-    "dht"
+struct sensor_pair {
+    const char *sensor;
+    const char *model;
 };
 
-static const char *const supported_models[] = {
-    "dht11"
+static const struct sensor_pair supported_sensors[] = {
+    {"dht", "dht11"}
 };
+
+static bool is_sensor_model(const char *sensor, const char *model){
+    if (!sensor || !model){
+        return false;
+    }
+
+    for (size_t i = 0; i < ARRAY_LEN(supported_sensors); i++){
+        if (strcasecmp(supported_sensors[i].sensor, sensor) == 0 && strcasecmp(supported_sensors[i].model, model) == 0){
+            return true;
+        }
+    }
+    return false;
+}
 
 int esp_led_action(const char *port_name, const char *action, int pin, struct json_object **response){
     if (!port_name || pin < 0 || pin > 8){
@@ -78,13 +93,8 @@ int esp_sensor_action(const char *port_name, const char *action, const char *sen
         goto cleanup_sensor;
     }
 
-    if (!arr_contains(supported_sensors, sensor, ARRAY_LEN(supported_sensors))){
+    if (!is_sensor_model(sensor, model)){
         result_action = ESP_UNSUPPORTED_SENSOR_ERROR;
-        goto cleanup_sensor;
-    }
-
-    if (!arr_contains(supported_models, model, ARRAY_LEN(supported_sensors))){
-        result_action = ESP_UNSUPPORTED_MODEL_ERROR;
         goto cleanup_sensor;
     }
 

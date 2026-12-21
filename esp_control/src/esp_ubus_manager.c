@@ -196,10 +196,6 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
             blobmsg_add_string(&b, "msg", "Failed to find port");
             ubus_status = UBUS_STATUS_NOT_FOUND;
             break;
-        case ESP_UNSUPPORTED_MODEL_ERROR:
-            blobmsg_add_string(&b, "msg", "Unsupported model");
-            ubus_status = UBUS_STATUS_NOT_SUPPORTED;
-            break;
         case ESP_UNSUPPORTED_SENSOR_ERROR:
             blobmsg_add_string(&b, "msg", "Unsupported sensor");
             ubus_status = UBUS_STATUS_NOT_SUPPORTED;
@@ -237,10 +233,10 @@ static const struct ubus_method esp_methods[] = {
     UBUS_METHOD("get", esp_sensor_handler, sensor_policy)
 }; 
 
-static struct ubus_object_type esp_object_type = UBUS_OBJECT_TYPE("esp_devices", esp_methods); 
+static struct ubus_object_type esp_object_type = UBUS_OBJECT_TYPE("esp_device", esp_methods); 
 
 static struct ubus_object esp_object = {
-    .name = "esp_devices",
+    .name = "esp_device",
     .type = &esp_object_type,
     .methods = esp_methods,
     .n_methods = ARRAY_SIZE(esp_methods)
