@@ -52,8 +52,6 @@ int esp_collect_devices(struct esp_device **list_devices){
     for (int i = 0; ports[i] != NULL; i++){
         struct sp_port *port = ports[i];
 
-        printf("Port: %s (%s)\n", sp_get_port_name(port), sp_get_port_description(port));
-
         if (sp_get_port_transport(port) != SP_TRANSPORT_USB){
             continue;
         }
@@ -64,16 +62,13 @@ int esp_collect_devices(struct esp_device **list_devices){
             continue;
         }
 
-        printf("VID: 0x%04X, PID: 0x%04X\n", vid, pid);
         if (is_esp_device(vid, pid)){
             struct esp_device *device = malloc(sizeof(struct esp_device));
             if (!device){
-                fprintf(stderr, "Failed to malloc esp_device struct");
                 goto error_retrieve_devices;
             }
             struct sp_port *esp_port = NULL;
             if (sp_copy_port(port, &esp_port) < 0){
-                fprintf(stderr, "Failed to copy port as esp_port\n");
                 goto error_retrieve_devices;
             }
 
@@ -87,11 +82,8 @@ int esp_collect_devices(struct esp_device **list_devices){
             }
 
             tail = device;
-        } else {
-            printf("NOT ESP DEVICE\n");
         }
     }
-
     sp_free_port_list(ports);
     return 0;
 

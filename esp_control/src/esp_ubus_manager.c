@@ -7,26 +7,20 @@
 #include "esp_usb_observer.h"
 #include "esp_actions.h"
 
-static int esp_devices_hadler(struct ubus_context *ctx, struct ubus_object *obj,
-                        struct ubus_request_data *req, const char *method,
-                        struct blob_attr *msg)
-{
-    (void) obj; 
-    (void) method; 
-    (void) msg;
+static int buffer_add_esp_devices(struct blob_buf *b){
+    if (!b){
+        return -1;
+    }
+    
     void *arr, *tbl;
-    
-    struct blob_buf b = {0};
-    
-    blob_buf_init(&b, 0);
 
-    arr = blobmsg_open_array(&b, "esp_devices");
+    arr = blobmsg_open_array(b, "esp_devices");
 
     struct esp_device *head = NULL;
     struct esp_device *cur = NULL;
 
     if (esp_collect_devices(&head) != 0){
-        goto error_esp_devices;
+        return 1;
     }
 
     for (cur = head; cur != NULL; cur = cur->next){
@@ -34,10 +28,10 @@ static int esp_devices_hadler(struct ubus_context *ctx, struct ubus_object *obj,
         int vid = 0;
         int pid = 0;
     
-        tbl = blobmsg_open_table(&b, NULL);
+        tbl = blobmsg_open_table(b, NULL);
 
         if (port_name){
-            blobmsg_add_string(&b, "port", port_name);
+            blobmsg_add_string(b, "port", port_name);
         }
     
         if (sp_get_port_usb_vid_pid(cur->port, &vid, &pid) == SP_OK){
@@ -47,24 +41,41 @@ static int esp_devices_hadler(struct ubus_context *ctx, struct ubus_object *obj,
             snprintf(vid_str, sizeof(vid_str), "0x%04X", (unsigned int)vid);
             snprintf(pid_str, sizeof(pid_str), "0x%04X", (unsigned int)pid);
             
-            blobmsg_add_string(&b, "vid", vid_str);
-            blobmsg_add_string(&b, "pid", pid_str);
+            blobmsg_add_string(b, "vid", vid_str);
+            blobmsg_add_string(b, "pid", pid_str);
         }
 
-        blobmsg_close_table(&b, tbl);
+        blobmsg_close_table(b, tbl);
     }
 
-    blobmsg_close_array(&b, arr);
+    blobmsg_close_array(b, arr);
+    free_esp_device(head);
+    return 0;
+}
+
+static int esp_devices_hadler(struct ubus_context *ctx, struct ubus_object *obj,
+                        struct ubus_request_data *req, const char *method,
+                        struct blob_attr *msg)
+{
+    (void) obj; 
+    (void) method; 
+    (void) msg;
+    
+    struct blob_buf b = {0};
+    
+    blob_buf_init(&b, 0);
+
+    if (buffer_add_esp_devices(&b) != 0){
+        goto error_esp_devices;
+    }
 
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
-    free_esp_device(head);
 
     return UBUS_STATUS_OK;
 
 error_esp_devices:
     blob_buf_free(&b);
-    free_esp_device(head);
     return UBUS_STATUS_NO_DATA;
 }
 
@@ -127,7 +138,7 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
         case ESP_SUCCESS_ACTION:
             blobmsg_add_object(&b, response);
             ubus_status = UBUS_STATUS_OK;
-            break;
+            goto success_led;
         case ESP_NOT_FOUND_ERROR:
             blobmsg_add_string(&b, "msg", "Failed to find port");
             ubus_status = UBUS_STATUS_NOT_FOUND;
@@ -152,6 +163,9 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
             return UBUS_STATUS_UNKNOWN_ERROR;
     }
  
+    blobmsg_add_u32(&b, "rc", result_action);
+
+success_led:
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
     json_object_put(response);
@@ -191,9 +205,10 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
         case ESP_SUCCESS_ACTION:
             blobmsg_add_object(&b, response);
             ubus_status = UBUS_STATUS_OK;
-            break;
+            goto success_sensor;
         case ESP_NOT_FOUND_ERROR:
             blobmsg_add_string(&b, "msg", "Failed to find port");
+            blobmsg_add_u32(&b, "rc", 1);
             ubus_status = UBUS_STATUS_NOT_FOUND;
             break;
         case ESP_UNSUPPORTED_SENSOR_ERROR:
@@ -218,6 +233,9 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
             ubus_status = UBUS_STATUS_UNKNOWN_ERROR;
             break;
     }
+
+    blobmsg_add_u32(&b, "rc", result_action);
+success_sensor:
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
     if (response){
@@ -251,7 +269,6 @@ int declare_object_ubus(struct ubus_context *ctx){
     if (result != UBUS_STATUS_OK){
         return result;
     }
-
 
     return 0;
 }
