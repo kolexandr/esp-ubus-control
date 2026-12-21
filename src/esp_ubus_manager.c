@@ -116,7 +116,7 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
     // maybe array
     char *port_name;
     int pin;
-
+    int result_action, ubus_status;
     // snprintf(port_name, sizeof(port_name), tb[ESP_LED_PORT]);
     // struct json_object *response = json_object_new_object();
     struct json_object *response = NULL;
@@ -124,15 +124,46 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
 
     port_name = blobmsg_get_string(tb[ESP_LED_PORT]);
     pin = blobmsg_get_u32(tb[ESP_LED_PIN]);
+    result_action = esp_led_action(port_name, method, pin, &response); 
 
-    if (esp_led_action(port_name, method, pin, &response) != 0){
-        // return the actual message from esp
-        return UBUS_STATUS_NO_DATA;
-    }
-
-    printf("%s\n", json_object_to_json_string(response));
+    // if ( ){
+    //     // return the actual message from esp
+    //     return UBUS_STATUS_NO_DATA;
+    // }
 
     blob_buf_init(&b, 0);
+
+    switch(result_action){
+        case ESP_SUCCESS_ACTION:
+            blobmsg_add_object(&b, response);
+            ubus_status = UBUS_STATUS_OK;
+            break;
+        case ESP_NOT_FOUND_ERROR:
+            blobmsg_add_string(&b, "msg", "Failed to find port");
+            ubus_status = UBUS_STATUS_NOT_FOUND;
+            break;
+        case ESP_UNSUPPORTED_PIN_ERROR:
+            blobmsg_add_string(&b, "msg", "Unsupported pin");
+            ubus_status = UBUS_STATUS_NOT_SUPPORTED;
+            break;
+        case ESP_UNSUPPORTED_ACTION_ERROR:
+            blobmsg_add_string(&b, "msg", "Unsupported action");
+            ubus_status = UBUS_STATUS_NOT_SUPPORTED;
+            break;
+        case ESP_FAILED_ACTION_ERROR:
+            blobmsg_add_string(&b, "msg", "Failed to perform action");
+            ubus_status = UBUS_STATUS_SYSTEM_ERROR;
+            break;
+        case ESP_OTHER_ERROR:
+            blobmsg_add_string(&b, "msg", "Other error");
+            ubus_status = UBUS_STATUS_UNKNOWN_ERROR;
+            break;
+        default:
+            return UBUS_STATUS_UNKNOWN_ERROR;
+    }
+
+
+    printf("%s\n", json_object_to_json_string(response));
 
     // return the actual message from esp
     // use blobmsg_add_json_from_string if string but json
@@ -140,12 +171,12 @@ static int esp_led_handler(struct ubus_context *ctx, struct ubus_object *obj,
     // blobmsg_add_string(&b, "result", "success");
     
     // check if object is succesful
-    blobmsg_add_object(&b, response);
+    // blobmsg_add_object(&b, response);
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
     json_object_put(response);
 
-    return UBUS_STATUS_OK;
+    return ubus_status;
 }
 
 static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
@@ -166,6 +197,7 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
 
     char *port_name, *model_name, *sensor_name;
     int pin;
+    int result_action, ubus_status;
 
     port_name = blobmsg_get_string(tb[ESP_SENSOR_PORT]);
     model_name = blobmsg_get_string(tb[ESP_SENSOR_MODEL]);
@@ -173,23 +205,50 @@ static int esp_sensor_handler(struct ubus_context *ctx, struct ubus_object *obj,
     pin = blobmsg_get_u32(tb[ESP_SENSOR_PIN]);
 
     struct json_object *response = NULL;
-
-    if (esp_sensor_action(port_name, method, sensor_name, model_name, pin, &response) != 0){
-        // return the actual message from esp
-        return UBUS_STATUS_NO_DATA;
-    }
-
+    result_action = esp_sensor_action(port_name, method, sensor_name, model_name, pin, &response);
     blob_buf_init(&b, 0);
-    // return the actual message from esp
-    // blobmsg_add_string(&b, "result", "sucess");
 
-    blobmsg_add_object(&b, response);
+    switch(result_action){
+        case ESP_SUCCESS_ACTION:
+            blobmsg_add_object(&b, response);
+            ubus_status = UBUS_STATUS_OK;
+            break;
+        case ESP_NOT_FOUND_ERROR:
+            blobmsg_add_string(&b, "msg", "Failed to find port");
+            ubus_status = UBUS_STATUS_NOT_FOUND;
+            break;
+        case ESP_UNSUPPORTED_MODEL_ERROR:
+            blobmsg_add_string(&b, "msg", "Unsupported model");
+            ubus_status = UBUS_STATUS_NOT_SUPPORTED;
+            break;
+        case ESP_UNSUPPORTED_SENSOR_ERROR:
+            blobmsg_add_string(&b, "msg", "Unsupported model");
+            ubus_status = UBUS_STATUS_NOT_SUPPORTED;
+            break;
+        case ESP_UNSUPPORTED_PIN_ERROR:
+            blobmsg_add_string(&b, "msg", "Unsupported pin");
+            ubus_status = UBUS_STATUS_NOT_SUPPORTED;
+            break;
+        case ESP_UNSUPPORTED_ACTION_ERROR:
+            blobmsg_add_string(&b, "msg", "Unsupported action");
+            ubus_status = UBUS_STATUS_NOT_SUPPORTED;
+            break;
+        case ESP_FAILED_ACTION_ERROR:
+            blobmsg_add_string(&b, "msg", "Failed to perform action");
+            ubus_status = UBUS_STATUS_SYSTEM_ERROR;
+            break;
+        case ESP_OTHER_ERROR:
+            blobmsg_add_string(&b, "msg", "Other error");
+            ubus_status = UBUS_STATUS_UNKNOWN_ERROR;
+            break;
+        default:
+            return UBUS_STATUS_UNKNOWN_ERROR;
+    }
     ubus_send_reply(ctx, req, b.head);
-
     blob_buf_free(&b);
     json_object_put(response);
 
-    return UBUS_STATUS_OK;
+    return ubus_status;
 }
 
 static const struct ubus_method esp_methods[] = {

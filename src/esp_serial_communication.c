@@ -54,7 +54,6 @@ static int esp_write_msg(struct sp_port *port, const char *msg){
     return ((size_t)result == msg_len ? 0 : 1);
 }
 
-// return error messages from esp too probably
 static int esp_read_response(struct sp_port *port, struct json_object **response){
     if (!port){
         fprintf(stderr, "NULL port or json_object was passed to esp_read_response\n");
@@ -66,8 +65,6 @@ static int esp_read_response(struct sp_port *port, struct json_object **response
     size_t total = 0;
 
     struct json_tokener *tok = json_tokener_new();
-    // struct json_object *response = NULL;
-
     if (!tok){
         return 1;
     }
@@ -136,7 +133,6 @@ static int esp_read_response(struct sp_port *port, struct json_object **response
 
 cleanup_read:
     json_tokener_free(tok);
-
     return status;
 }
 
@@ -158,9 +154,6 @@ int esp_send_serial(struct sp_port *port, const char *msg, struct json_object **
         goto cleanup_send;
     }
 
-    // dev, move it
-    // return buffer response 
-    // do not read response if failed to write
     status = esp_read_response(port, response);
     if (status != 0){
         fprintf(stderr, "Failed to read response\n");

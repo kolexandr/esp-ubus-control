@@ -28,7 +28,7 @@ static int convert_pin(int pin){
     return -1; 
 }
 
-const char *create_led_msg(const char *action, int pin){
+char *create_led_msg(const char *action, int pin){
     if (pin < 0 || pin > 8 || !action){
         fprintf(stderr, "Unsupported pin or null action is passed to create_msg_on\n");
         return NULL;
@@ -67,7 +67,7 @@ const char *create_led_msg(const char *action, int pin){
     }
 
     const char *payload = json_object_to_json_string(root);
-    const char *response = strdup(payload); 
+    char *response = strdup(payload); 
 
     if (!response){
         goto error_create_led;
@@ -82,7 +82,7 @@ error_create_led:
 }
 
 
-const char *create_sensor_msg(const char *action, const char *sensor, const char *model, int pin){
+char *create_sensor_msg(const char *action, const char *sensor, const char *model, int pin){
     if (pin < 0 || pin > 8 || !action){
         fprintf(stderr, "Unsupported pin or null action is passed to create_msg_on\n");
         return NULL;
@@ -139,7 +139,7 @@ const char *create_sensor_msg(const char *action, const char *sensor, const char
     }
 
     const char *payload = json_object_to_json_string(root);
-    const char *response = strdup(payload); 
+    char *response = strdup(payload); 
 
     if (!response){
         goto error_create_sensor;
